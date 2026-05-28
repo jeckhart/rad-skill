@@ -19,8 +19,8 @@ Query the repository's actual state and display a unified overview of open issue
 Run these commands to gather the full picture:
 
 ```bash
-# Open issues
-rad issue list --state open
+# Open issues (--open is the default; there is no --state flag)
+rad issue list --open
 ```
 
 ```bash

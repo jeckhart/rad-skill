@@ -1,310 +1,386 @@
 # Radicle Command Reference
 
-Complete reference for all `rad` CLI commands and options.
+Accurate reference for `rad` CLI commands and their real flags (verified against rad 1.9.1). Use this instead of running `rad <cmd> --help`.
+
+## Multiline text and quoting (read first)
+
+Any flag that takes prose — `--description`, `--message`, `-m`, `--title` — accepts a multiline value. Use a quoted heredoc so shell expansion and special characters are safe:
+
+```bash
+rad issue open --title "Issue title" --description "$(cat <<'EOF'
+First paragraph of the description.
+
+- bullet one
+- bullet two
+EOF
+)" --labels discussion
+```
+
+Notes:
+- Quote the heredoc delimiter (`'EOF'`) to disable variable/backtick expansion inside the body.
+- `--labels` and `--assignees` take space-separated values: `--labels "bug ux"`.
+- For commands that accept `-m`/`--message` multiple times (patches), each occurrence becomes a separate line; the first is the title. See patch sections below.
+- Most write commands accept `--no-announce` to skip gossiping the change, and `-q`/`--quiet` to suppress output.
+
+## Issue Commands
+
+`rad issue` global flags (also valid on subcommands): `-r, --repo <RID>`, `--no-announce`, `-q, --quiet`, `--header`, `-v`.
+
+### Open
+
+```bash
+rad issue open                                    # opens $EDITOR
+rad issue open --title "T" --description "D"       # -t / -d short forms
+rad issue open -t "T" -d "D" --labels "bug ux"     # space-separated labels
+rad issue open -t "T" -d "D" --assignees <DID>     # space-separated DIDs
+```
+
+Flags: `-t/--title`, `-d/--description`, `--labels <LABELS>`, `--assignees <DID>`.
+
+### List
+
+```bash
+rad issue list                 # open issues (default)
+rad issue list --all           # all states
+rad issue list --closed        # only closed
+rad issue list --solved        # only solved
+rad issue list --assigned      # assigned to me
+rad issue list --assigned <DID> # assigned to a specific DID
+```
+
+Note: there is NO `--state` flag — use the boolean flags `--open`/`--closed`/`--solved`/`--all`.
+
+### Show / Edit / Delete
+
+```bash
+rad issue show <ISSUE_ID>
+rad issue edit <ISSUE_ID> --title "new" --description "new"   # -t / -d
+rad issue delete <ISSUE_ID>
+```
+
+### Comment
+
+```bash
+rad issue comment <ISSUE_ID> --message "text"               # -m
+rad issue comment <ISSUE_ID> -m "reply" --reply-to <COMMENT_ID>
+rad issue comment <ISSUE_ID> -m "fix typo" --edit <COMMENT_ID>
+```
+
+### State
+
+```bash
+rad issue state <ISSUE_ID> --closed
+rad issue state <ISSUE_ID> --open
+rad issue state <ISSUE_ID> --solved
+```
+
+### Labels and assignees
+
+Use `--add` / `--delete` (NOT `--remove`); both may be repeated:
+
+```bash
+rad issue label <ISSUE_ID> --add bug --add ux
+rad issue label <ISSUE_ID> --delete bug          # -a / -d short forms
+rad issue assign <ISSUE_ID> --add <DID>
+rad issue assign <ISSUE_ID> --delete <DID>
+```
+
+### React
+
+```bash
+rad issue react <ISSUE_ID> --emoji 👍            # react to issue or comment
+```
+
+## Patch Commands
+
+Patches are created with `git push`, not a `rad patch open` command. `rad patch` subcommands manage existing patches. Global flags: `--repo <RID>`, `--announce`/`--no-announce`, `-q`, `-v`.
+
+### Create a patch (git push)
+
+Recommended: commit and push as usual (write the commit message however you
+like — that's the user's choice), then set the patch description explicitly with
+`rad patch edit`. What matters is that the description gets set; it's a separate
+Radicle object, independent of the commit message. `-m` is a normal CLI arg, so a
+heredoc with newlines/backticks/quotes works (first line = title, rest = body):
+
+```bash
+git commit                               # commit message is up to the user
+git push rad HEAD:refs/patches           # opens the patch
+rad patch edit <PATCH_ID> -m "$(cat <<'EOF'
+Patch title
+
+Body paragraph explaining the change.
+- point one
+- point two
+EOF
+)"
+```
+
+Alternative — let the commit message be the description. The patch derives its
+title (first line) and body (rest) from the commit message on push:
+
+```bash
+git commit -F- <<'EOF'
+Patch title
+
+Body paragraph explaining the change.
+EOF
+git push rad HEAD:refs/patches        # non-tty: uses the commit message verbatim
+```
+
+In an interactive terminal this opens an editor pre-filled with the commit
+message; in a non-tty shell it's used directly.
+
+Other push options (booleans and the no-newline `patch.message`):
+
+```bash
+git push rad -o patch.draft HEAD:refs/patches          # open as draft
+git push rad -o patch.base=<commit> HEAD:refs/patches  # set base commit
+git push rad -o no-sync HEAD:refs/patches              # don't announce after push
+# patch.message can set the message at open time, but each -o is ONE line
+# (no newlines) and they join top-to-bottom — formats each as its own paragraph;
+# prefer `rad patch edit -m` for clean prose.
+```
+
+Supported push options: `patch.message=<text>` (repeatable, no newlines), `patch.draft`, `patch.base=<rev>`, `patch.branch[=<name>]`, `sync`, `no-sync`, `hints`.
+
+```bash
+# Update an existing patch: push more commits to the same branch
+git push rad                          # force not needed for fast-forward
+git push --force rad                  # after rebase/amend
+```
+
+### List
+
+```bash
+rad patch list                # open patches (default)
+rad patch list --all          # incl. draft, merged, archived
+rad patch list --merged
+rad patch list --draft
+rad patch list --archived
+rad patch list --authored             # patches you authored
+rad patch list --author <DID>         # by a specific author (repeatable)
+```
+
+Note: there is NO `--state` flag — use `--open`/`--merged`/`--draft`/`--archived`/`--all`.
+
+### Show / Diff
+
+```bash
+rad patch show <PATCH_ID>
+rad patch show <PATCH_ID> --patch       # -p: include the diff
+rad patch diff <PATCH_ID>
+rad patch diff <PATCH_ID> --revision <REVISION>   # -r
+```
+
+### Checkout
+
+```bash
+rad patch checkout <PATCH_ID>
+rad patch checkout <PATCH_ID> --revision <REV>
+rad patch checkout <PATCH_ID> --name <BRANCH>     # custom branch name
+rad patch checkout <PATCH_ID> --force             # -f, overwrite existing branch
+```
+
+### Review
+
+```bash
+rad patch review <PATCH_ID> --accept
+rad patch review <PATCH_ID> --reject
+rad patch review <PATCH_ID> --accept -m "LGTM"    # -m repeatable -> newlines
+rad patch review <PATCH_ID> --accept --no-message # skip the message prompt
+rad patch review <PATCH_ID> -r <REVISION> --accept
+```
+
+### Comment (on a revision)
+
+Note: the positional arg is a REVISION_ID, not the patch ID. Get it from `rad patch show`.
+
+```bash
+rad patch comment <REVISION_ID> -m "comment"
+rad patch comment <REVISION_ID> -m "reply" --reply-to <COMMENT_ID>
+rad patch comment <REVISION_ID> -m "edited" --edit <COMMENT_ID>
+rad patch comment <REVISION_ID> --react <COMMENT_ID> --emoji 👍
+rad patch comment <REVISION_ID> --redact <COMMENT_ID>
+```
+
+### Edit / Update metadata
+
+`-m` is a normal CLI arg (not a git push option), so multiline heredocs work.
+First line = title, rest = description:
+
+```bash
+rad patch edit <PATCH_ID> -m "$(cat <<'EOF'
+New title
+
+New description, with `backticks` and "quotes" handled safely.
+EOF
+)"
+rad patch edit <PATCH_ID> --revision <REV_ID> -m "..."  # edit a revision
+rad patch update <PATCH_ID> -m "msg" --base <REVSPEC>   # update base commit
+```
+
+### Labels and assignees
+
+Use `--add` / `--delete` (repeatable):
+
+```bash
+rad patch label <PATCH_ID> --add bug --add ux        # -a
+rad patch label <PATCH_ID> --delete bug              # -d
+rad patch assign <PATCH_ID> --add <DID>
+rad patch assign <PATCH_ID> --delete <DID>
+```
+
+### Lifecycle
+
+```bash
+rad patch ready <PATCH_ID>             # draft -> open
+rad patch ready <PATCH_ID> --undo      # open -> draft
+rad patch archive <PATCH_ID>
+rad patch archive <PATCH_ID> --undo    # unarchive (-> open)
+rad patch set <PATCH_ID> --remote <REF> # set upstream branch for a patch
+rad patch delete <PATCH_ID>
+```
+
+### Merge a patch
+
+```bash
+rad patch checkout <PATCH_ID>          # or: git merge the patch branch
+git checkout main
+git merge <patch-branch>
+git push rad main                      # pushing to main marks the patch merged
+```
 
 ## Identity Commands
 
 ### rad auth
 
-Create or authenticate cryptographic identity.
-
 ```bash
-rad auth                    # Interactive identity creation
-rad auth --alias "myname"   # Set display alias
-rad auth --stdin            # Read passphrase from stdin
-
-# Non-interactive examples:
-echo "" | rad auth --alias "name" --stdin        # No passphrase
-echo "pass" | rad auth --alias "name" --stdin    # With passphrase
-RAD_PASSPHRASE="pass" rad auth --alias "name"    # Via environment
+rad auth                                          # interactive
+rad auth --alias "name" --stdin                   # read passphrase from stdin
+echo "" | rad auth --alias "name" --stdin         # no passphrase
+RAD_PASSPHRASE="pass" rad auth --alias "name"     # passphrase via env
 ```
 
 ### rad self
 
-Display current identity information.
-
 ```bash
-rad self                    # Show DID, NID, alias
-rad self --did              # Show only DID
-rad self --nid              # Show only Node ID
-rad self --home             # Show Radicle home directory
+rad self            # DID, NID, alias
+rad self --did      # only DID
+rad self --nid      # only Node ID
 ```
 
 ## Repository Commands
 
 ### rad init
 
-Initialize a Git repository for Radicle.
-
 ```bash
-rad init                                    # Interactive mode
-rad init --name "name"                      # Set repository name
-rad init --description "desc"               # Set description
-rad init --default-branch main              # Set default branch
-rad init --public                           # Public visibility
-rad init --private                          # Private visibility
-rad init --no-confirm                       # Skip confirmation prompt
+rad init [PATH]
+rad init --name "name" --description "desc" --default-branch main
+rad init --public            # or --private
+rad init --scope all         # follow scope: all | followed
+rad init --no-confirm        # skip confirmation
+rad init --no-seed           # don't seed after init
+rad init -u                  # --set-upstream
+rad init --existing rad:<RID> # adopt an existing RID
 ```
 
 ### rad clone
 
-Clone a repository from the network.
-
 ```bash
-rad clone rad:<RID>                         # Clone by RID
-rad clone rad:<RID> --path ./dir            # Specify directory
-rad clone rad:<RID> --no-seed               # Clone without seeding
-rad clone rad:<RID> --scope followed        # Limit to followed delegates
-rad clone rad:<RID> --scope all             # Include all contributors
+rad clone rad:<RID>
+rad clone rad:<RID> ./dir                 # target path is positional
+rad clone rad:<RID> --scope followed      # all | followed
+rad clone rad:<RID> --seed <NID>          # -s, clone from a specific seed (repeatable)
+rad clone rad:<RID> --timeout 30s
+rad clone rad:<RID> --bare
 ```
 
-### rad ls
-
-List repositories.
+### rad ls / rad .
 
 ```bash
-rad ls                      # List local repositories
-rad ls --seeded             # List seeded repositories
-rad ls --all                # List all known repositories
+rad ls               # local repos
+rad ls --seeded
+rad ls --all
+rad .                # RID of current repo
 ```
 
-### rad .
-
-Show current repository's RID.
+### rad seed / unseed / publish
 
 ```bash
-rad .                       # Print RID of current repository
+rad seed rad:<RID>
+rad seed rad:<RID> --scope followed
+rad unseed rad:<RID>
+rad publish          # make current private repo public
 ```
 
-### rad seed / rad unseed
-
-Manage repository seeding.
-
-```bash
-rad seed rad:<RID>          # Start seeding a repository
-rad seed rad:<RID> --scope followed   # Seed with scope
-rad unseed rad:<RID>        # Stop seeding
-```
-
-### rad publish
-
-Convert private repository to public.
-
-```bash
-rad publish                 # Make current repository public
-```
-
-## Patch Commands
-
-### rad patch
-
-Work with patches (pull request equivalent).
-
-```bash
-# List patches
-rad patch list                              # List all patches
-rad patch list --state open                 # List open patches
-rad patch list --state merged               # List merged patches
-rad patch list --state closed               # List closed patches
-rad patch list --author <DID>               # Filter by author
-
-# Show patch
-rad patch show <PATCH_ID>                   # Show patch details
-rad patch show <PATCH_ID> --revision 2      # Show specific revision
-
-# Diff
-rad patch diff <PATCH_ID>                   # Show patch diff
-rad patch diff <PATCH_ID> --revision 2      # Diff specific revision
-
-# Checkout
-rad patch checkout <PATCH_ID>               # Checkout patch branch
-rad patch checkout <PATCH_ID> --revision 2  # Checkout specific revision
-
-# Comment
-rad patch comment <PATCH_ID>                # Add comment (opens editor)
-rad patch comment <PATCH_ID> --message "text"  # Inline comment
-
-# Review
-rad patch review <PATCH_ID> --accept        # Accept patch
-rad patch review <PATCH_ID> --reject        # Reject patch
-
-# Archive/Unarchive
-rad patch archive <PATCH_ID>                # Archive patch
-rad patch unarchive <PATCH_ID>              # Unarchive patch
-```
-
-### Creating Patches via Git
-
-```bash
-# Open new patch (magic ref)
-git push rad HEAD:refs/patches
-
-# Update existing patch
-git push --force
-
-# Push and set upstream
-git push -u rad HEAD:refs/patches
-```
-
-## Issue Commands
-
-### rad issue
-
-Manage issues.
-
-```bash
-# Create
-rad issue open                              # Open editor for new issue
-rad issue open --title "Title"              # Set title
-rad issue open --title "T" --description "D"  # Set title and description
-
-# List
-rad issue list                              # List all issues
-rad issue list --state open                 # List open issues
-rad issue list --state closed               # List closed issues
-rad issue list --assigned                   # List assigned issues
-rad issue list --author <DID>               # Filter by author
-
-# Show
-rad issue show <ISSUE_ID>                   # Show issue details
-
-# Comment
-rad issue comment <ISSUE_ID>                # Add comment (editor)
-rad issue comment <ISSUE_ID> --message "text"  # Inline comment
-
-# State
-rad issue state <ISSUE_ID> --closed         # Close issue
-rad issue state <ISSUE_ID> --open           # Reopen issue
-
-# Assignment
-rad issue assign <ISSUE_ID> --add <DID>     # Assign to peer
-rad issue assign <ISSUE_ID> --remove <DID>  # Unassign
-
-# Labels
-rad issue label <ISSUE_ID> --add bug        # Add label
-rad issue label <ISSUE_ID> --remove bug     # Remove label
-```
-
-## Node Commands
+## Node and Sync
 
 ### rad node
 
-Manage the Radicle node.
-
 ```bash
-rad node start              # Start node daemon
-rad node stop               # Stop node
-rad node status             # Check node status and connections
-rad node connect <NID>@<address>   # Connect to specific peer
-rad node routing            # Show routing table
+rad node start
+rad node stop
+rad node status
+rad node connect <NID>@<host>:<port>
+rad node routing
 ```
 
 ### rad sync
 
-Synchronize with the network.
-
 ```bash
-rad sync                    # Sync current repository
-rad sync --fetch            # Force fetch updates
-rad sync --announce         # Announce local refs
-rad sync status             # Check sync status
-rad sync --scope all        # Sync all seeded repos
-rad sync --scope followed   # Sync only followed delegates
+rad sync                  # sync current repo
+rad sync --fetch          # fetch updates
+rad sync --announce       # announce local refs
+rad sync status
 ```
 
 ### rad inbox
 
-View notifications.
-
 ```bash
-rad inbox                   # Show all notifications
-rad inbox --clear           # Clear notifications
+rad inbox
+rad inbox --clear
 ```
 
-## Remote Commands
+## Remotes and Identity Management
 
 ### rad remote
 
-Manage peer remotes.
-
 ```bash
-rad remote add <NID>                    # Add peer remote
-rad remote add <NID> --name alice       # Add with alias
-rad remote remove <name>                # Remove remote
-rad remote list                         # List remotes
-rad remote list --untracked             # Show untracked peers
+rad remote add <NID>
+rad remote add <NID> --name alice
+rad remote remove <name>
+rad remote list
 ```
-
-## Identity Management
 
 ### rad id
 
-Manage repository identity/delegates.
-
 ```bash
-# Update repository access (private repos)
-rad id update --title "Grant access" --allow <DID>
-rad id update --title "Revoke access" --disallow <DID>
-rad id update --title "Change name" --name "new-name"
-rad id update --title "Update desc" --description "new description"
-
-# List delegates
+rad id update --title "Grant access" --allow <DID>      # private repos
+rad id update --title "Revoke" --disallow <DID>
+rad id update --title "Rename" --name "new-name"
+rad id update --title "Describe" --description "new description"
 rad id list
 ```
 
-## Configuration
-
-### rad config
-
-Manage Radicle configuration.
+## Configuration and Utilities
 
 ```bash
-rad config                  # Show current config
-rad config edit             # Edit config file
-rad config set <key> <val>  # Set config value
-rad config get <key>        # Get config value
-```
-
-## Utility Commands
-
-### rad inspect
-
-Inspect Radicle objects.
-
-```bash
-rad inspect <RID>           # Inspect repository
-rad inspect --refs          # Show refs
-rad inspect --history       # Show history
-```
-
-### rad web
-
-Open web interface.
-
-```bash
-rad web                     # Open repository in browser (if web UI configured)
+rad config                  # show config
+rad config edit             # edit config file
+rad inspect <RID>           # inspect repository
+rad path                    # Radicle home path
+rad stats                   # repo/node metrics
 ```
 
 ## Public Seed Nodes
 
-Connect to public infrastructure for better distribution:
+- `iris.radicle.xyz`, `rosa.radicle.xyz`, `willow.radicle.xyz`
 
-- `iris.radicle.xyz` - Public seed node
-- `rosa.radicle.xyz` - Public seed node
-- `willow.radicle.xyz` - Public seed node
-
-Configure in `rad config edit` under `[node]` section.
+Configure under `[node]` in `rad config edit`.
 
 ## Environment Variables
 
-- `RAD_HOME` - Override default Radicle home directory
-- `RAD_PASSPHRASE` - Provide passphrase non-interactively (use with caution)
-- `RAD_DEBUG` - Enable debug logging
-
-## Exit Codes
-
-- `0` - Success
-- `1` - General error
-- `2` - Command line parsing error
-- `3` - Network error
-- `4` - Authentication error
+- `RAD_HOME` — override Radicle home directory
+- `RAD_PASSPHRASE` — provide passphrase non-interactively
+- `RAD_DEBUG` — enable debug logging

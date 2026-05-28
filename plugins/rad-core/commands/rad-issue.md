@@ -162,13 +162,16 @@ Synthesize findings from the three agents (or generate directly for LIGHT) into 
 - **If effort <= 2 days** (or `--single` flag): Create a single issue.
 - **If effort > 2 days** (or `--multi` flag): Break into 2-3 smaller issues, each scoped and estimated.
 
-Create each issue:
+Create each issue. The description is multi-section markdown, so pass it via a quoted heredoc to safely handle backticks, quotes, and newlines — and set labels at creation with `--labels`:
 
 ```bash
-rad issue open --title "<title>" --description "<description>"
+rad issue open --title "<title>" --labels "<label>" --description "$(cat <<'EOF'
+<description markdown>
+EOF
+)"
 ```
 
-Apply labels:
+`--labels` takes space-separated values (e.g. `--labels "feature security"`). To change labels later, use `--add`/`--delete` (not `--remove`):
 
 ```bash
 rad issue label <issue-id> --add <label>
@@ -208,9 +211,12 @@ Convert an existing Claude Code task into a Radicle issue.
 
 1. **Get the task details** using TaskGet with the provided task ID.
 
-2. **Create the issue**:
+2. **Create the issue** (heredoc for the multiline description):
    ```bash
-   rad issue open --title "<task-subject>" --description "<task-description>"
+   rad issue open --title "<task-subject>" --description "$(cat <<'EOF'
+   <task-description>
+   EOF
+   )"
    ```
 
 3. **Link the issue back to the task** by updating task metadata with TaskUpdate:
@@ -248,10 +254,12 @@ Parse a plan file and create an issue per actionable section.
    - Extract content as issue description
    - Detect labels from content
 
-4. **Create issues**:
+4. **Create issues** (heredoc for the multiline section content):
    ```bash
-   rad issue open --title "<section-title>" --description "<section-content>"
-   rad issue label <issue-id> --add <label>
+   rad issue open --title "<section-title>" --labels "<label>" --description "$(cat <<'EOF'
+   <section-content>
+   EOF
+   )"
    ```
 
 5. **Announce and report**:
