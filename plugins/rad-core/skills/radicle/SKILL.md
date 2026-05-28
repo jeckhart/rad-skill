@@ -25,7 +25,7 @@ Radicle is a decentralized, peer-to-peer code collaboration protocol built on Gi
 | Node status | `rad node status` |
 | Initialize repo | `rad init --name "name" --description "desc" --public --no-confirm` |
 | Clone | `rad clone rad:<RID>` |
-| Create patch | `git push rad HEAD:refs/patches` (title/body via `-o patch.message="..."`) |
+| Create patch | `git push rad HEAD:refs/patches` (set description with `rad patch edit`) |
 | Update patch | `git push --force` (on patch branch) |
 | List patches | `rad patch list` (also `--all`/`--merged`/`--draft`/`--archived`) |
 | Show patch | `rad patch show <PATCH_ID>` (`--patch` to include diff) |
@@ -44,54 +44,42 @@ Radicle is a decentralized, peer-to-peer code collaboration protocol built on Gi
 | Add remote | `rad remote add <NID> --name <alias>` |
 | Seed repo | `rad seed rad:<RID>` |
 
-## Multiline descriptions and messages
+## Multiline text (heredoc)
 
-Any prose flag (`--description`, `--message`, `--title`) takes a multiline value via a quoted heredoc — no need to open an editor:
+Prose flags (`--description`, `--message`, `-m`, `--title`) take multiline values via a quoted heredoc — no editor needed. Quote the delimiter (`'EOF'`) so `$` and backticks stay literal:
 
 ```bash
-rad issue open --title "Issue title" --description "$(cat <<'EOF'
+rad issue open --title "Title" --labels discussion --description "$(cat <<'EOF'
 First paragraph.
 
 - point one
-- point two
-EOF
-)" --labels discussion
-```
-
-For patches, commit and push as usual (write the commit message however you
-like — that's the user's choice), then set the patch description explicitly with
-`rad patch edit`. Its `-m` is a normal CLI arg, so a heredoc with newlines,
-backticks, and quotes works (git push options can't carry newlines):
-
-```bash
-git commit                               # commit message is up to the user
-git push rad HEAD:refs/patches           # opens the patch
-rad patch edit <PATCH_ID> -m "$(cat <<'EOF'
-Patch title
-
-Body paragraph with `backticks` and "quotes". First line is the title,
-the rest is the description.
 EOF
 )"
 ```
 
-What matters is that the patch description gets set; the commit message is
-independent of it. The same `-m "$(heredoc)"` works for `rad patch update`,
-`rad patch comment`, and `rad patch review -m`.
+Patches are the exception: a patch's title/description can't ride on a `git push` option (those reject newlines). Push to open the patch, then set the description with `rad patch edit` — its `-m` is an ordinary arg, so the heredoc works (first line = title, rest = body):
 
-Alternatives: if you'd rather the commit message *be* the description, write it
-with `git commit -F- <<'EOF' … EOF` and the patch derives its title (first line)
-and body (rest) on push. If you must set the message via git push options, each
-`-o patch.message="..."` is ONE line (no newlines) and they join top-to-bottom —
-usable but formats each option as its own paragraph.
+```bash
+git push rad HEAD:refs/patches          # opens the patch
+rad patch edit <PATCH_ID> -m "$(cat <<'EOF'
+Patch title
 
-Flag gotchas (don't guess — these are the real flags):
+Body, independent of the commit message.
+EOF
+)"
+```
+
+Same `-m "$(heredoc)"` works for `rad patch update`/`comment` and `rad patch review -m`. For the commit-message-as-description alternative, see `references/commands.md`.
+
+## Flag gotchas
+
+The real flags, so you don't guess or fall back to `--help`:
 - List filters are boolean flags, not `--state`: `rad issue list --closed`, `rad patch list --merged`.
-- Add/remove uses `--add`/`--delete` (not `--remove`) for `issue label`, `issue assign`, `patch label`, `patch assign`.
-- `rad issue open` accepts `--labels` and `--assignees` (space-separated) at creation time.
+- Add/remove is `--add`/`--delete` (not `--remove`) for `issue label`, `issue assign`, `patch label`, `patch assign`.
+- `rad issue open` takes `--labels` and `--assignees` (space-separated) at creation time.
 - `rad patch comment` takes a REVISION_ID, not a patch ID.
 
-The full, verified flag list is in `references/commands.md` — consult it instead of running `rad <cmd> --help`.
+`references/commands.md` has the full verified flag list — read it instead of running `rad <cmd> --help`.
 
 ## Key Workflows
 
@@ -139,7 +127,3 @@ rad node status        # Check node
 If `rad` is not installed: https://radicle.xyz/install or `curl -sSLf https://radicle.xyz/install | sh`
 
 If no identity: `rad auth` (or non-interactive: `echo "" | rad auth --alias "name" --stdin`)
-
-## Reference
-
-For complete command reference with all flags and options, read `references/commands.md`.
