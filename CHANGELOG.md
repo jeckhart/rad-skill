@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-05-29
+
+### Changed
+
+- `radicle` skill (core): corrected several CLI flag references against rad 1.9.1 and the heartwood source, removing the need to run `rad <cmd> --help` before most operations
+  - List filters are boolean flags (`--open`/`--closed`/`--merged`), not `--state`
+  - Label/assign use `--add`/`--delete`, not `--remove`
+  - `rad issue open` accepts `--labels`/`--assignees` at creation time
+  - `rad patch comment` operates on a REVISION_ID, not a patch ID
+- Documented the quoted-heredoc pattern for multiline `--description`/`--message`/`--title`; for patches, push first then `rad patch edit -m` (git push options can't carry newlines)
+- Tightened `SKILL.md`: halved the multiline section, deduplicated pointers to `references/commands.md`, split out a scannable "Flag gotchas" section
+
+### Contributors
+
+- 2color (`z6Mktwk…2Tk5Tkm`) — patch `6c46986`
+
 ## [0.10.1] - 2026-04-28
 
 ### Removed
@@ -233,6 +249,10 @@ Core-only users need only `"radicle@rad-skill": true` (unchanged from before).
 - README with installation instructions (global and project-local)
 
 [Unreleased]: https://app.radicle.xyz/nodes/seed.radicle.xyz/rad:zvBj4kByGeQSrSy2c4H7fyK42cS8/commits/main
+[0.11.0]: https://app.radicle.xyz/nodes/seed.radicle.xyz/rad:zvBj4kByGeQSrSy2c4H7fyK42cS8/commits/d3293e4
+[0.10.1]: https://app.radicle.xyz/nodes/seed.radicle.xyz/rad:zvBj4kByGeQSrSy2c4H7fyK42cS8/commits/8cb1897
+[0.10.0]: https://app.radicle.xyz/nodes/seed.radicle.xyz/rad:zvBj4kByGeQSrSy2c4H7fyK42cS8/commits/cf463f3
+[0.9.0]: https://app.radicle.xyz/nodes/seed.radicle.xyz/rad:zvBj4kByGeQSrSy2c4H7fyK42cS8/commits/ce43197
 [0.8.0]: https://app.radicle.xyz/nodes/seed.radicle.xyz/rad:zvBj4kByGeQSrSy2c4H7fyK42cS8/commits/main
 [0.7.1]: https://app.radicle.xyz/nodes/seed.radicle.xyz/rad:zvBj4kByGeQSrSy2c4H7fyK42cS8/commits/607801a
 [0.7.0]: https://app.radicle.xyz/nodes/seed.radicle.xyz/rad:zvBj4kByGeQSrSy2c4H7fyK42cS8/commits/d2a2b3c
