@@ -264,10 +264,17 @@ RAD_PASSPHRASE="pass" rad auth --alias "name"     # passphrase via env
 
 ### rad self
 
+`rad self` with no flags prints everything (DID, Node ID, alias, etc.).
+There is NO `--nid` flag; the individual flags are:
+
 ```bash
-rad self            # DID, NID, alias
-rad self --did      # only DID
-rad self --nid      # only Node ID
+rad self                  # DID, Node ID, alias, home, key
+rad self --did            # DID only
+rad self --alias          # node alias
+rad self --home           # Radicle home path
+rad self --config         # config file location
+rad self --ssh-key        # public key (OpenSSH format)
+rad self --ssh-fingerprint
 ```
 
 ## Repository Commands
@@ -318,66 +325,97 @@ rad publish          # make current private repo public
 
 ### rad node
 
+Subcommands: `start`, `stop`, `status`, `connect`, `routing`, `config`, `logs`, `events`, `inventory`, `debug`.
+
 ```bash
 rad node start
 rad node stop
 rad node status
-rad node connect <NID>@<host>:<port>
+rad node connect <NID>@<host>:<port>   # @addr:port optional
 rad node routing
+rad node logs
 ```
 
 ### rad sync
 
+`--fetch` and `--announce` default to true; passing one alone disables the other.
+
 ```bash
-rad sync                  # sync current repo
-rad sync --fetch          # fetch updates
-rad sync --announce       # announce local refs
-rad sync status
+rad sync                  # fetch + announce for current repo
+rad sync --fetch          # -f, fetch only
+rad sync --announce       # -a, announce only
+rad sync --seed <NID>     # sync with a specific node (repeatable)
+rad sync --replicas 5     # -r, target N seeds
+rad sync --inventory      # -i, announce inventory (standalone; ignores RID)
+rad sync status           # sync status of a repository
 ```
 
 ### rad inbox
 
+`clear` and `show` are subcommands, NOT flags (there is no `--clear`):
+
 ```bash
-rad inbox
-rad inbox --clear
+rad inbox                 # list (current repo, or --all)
+rad inbox show <ID>       # show a notification (marks it read)
+rad inbox clear           # clear all (or pass specific IDs)
 ```
 
 ## Remotes and Identity Management
 
 ### rad remote
 
+Remove is `rm`, not `remove`:
+
 ```bash
 rad remote add <NID>
-rad remote add <NID> --name alice
-rad remote remove <name>
-rad remote list
+rad remote add <NID> --name alice    # -n; default name is <alias>@<NID>
+rad remote rm <name>
+rad remote list                      # --all / --tracked / --untracked
 ```
 
 ### rad id
 
+`rad id` manages the repository identity document via *proposals*. `rad id update`
+proposes a revision; with a single delegate it applies immediately, otherwise other
+delegates `accept`/`reject`. Subcommands: `update`, `accept`, `reject`, `edit`,
+`list`, `show`, `redact`.
+
+There is NO `--name` flag. Useful `update` options: `--allow`/`--disallow` (private
+repo access), `--delegate`/`--rescind` (add/remove a delegate), `--threshold`,
+`--visibility private|public`, plus `--title`/`--description` for the proposal.
+
 ```bash
-rad id update --title "Grant access" --allow <DID>      # private repos
+rad id update --title "Grant access" --allow <DID>
 rad id update --title "Revoke" --disallow <DID>
-rad id update --title "Rename" --name "new-name"
-rad id update --title "Describe" --description "new description"
-rad id list
+rad id update --title "Add delegate" --delegate <DID>
+rad id update --title "Go public" --visibility public
+rad id list                # list proposed revisions (NOT delegates)
+rad id show <REVISION_ID>
 ```
 
 ## Configuration and Utilities
 
+`rad config` subcommands: `show` (default), `init`, `edit`, `schema`.
+`rad inspect` takes `[RID|PATH]` and a flag selecting what to show.
+
 ```bash
-rad config                  # show config
-rad config edit             # edit config file
-rad inspect <RID>           # inspect repository
+rad config                  # show config as JSON (= rad config show)
+rad config edit             # open config in editor
+rad inspect                 # inspect current repo (or pass RID|PATH)
+rad inspect --identity      # also: --delegates / --history / --payload / --policy
 rad path                    # Radicle home path
 rad stats                   # repo/node metrics
 ```
 
 ## Public Seed Nodes
 
-- `iris.radicle.xyz`, `rosa.radicle.xyz`, `willow.radicle.xyz`
+Radicle Foundation seeds (host `radicle.network`, port `58776`):
 
-Configure under `[node]` in `rad config edit`.
+- `iris.radicle.network`
+- `rosa.radicle.network`
+
+These ship as preferred seeds in the default config. Seeds are referenced as
+`<NID>@<host>:<port>`; see/edit them under `preferredSeeds` via `rad config edit`.
 
 ## Environment Variables
 
