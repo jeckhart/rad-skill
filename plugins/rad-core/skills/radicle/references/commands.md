@@ -131,18 +131,22 @@ git push rad HEAD:refs/patches        # non-tty: uses the commit message verbati
 In an interactive terminal this opens an editor pre-filled with the commit
 message; in a non-tty shell it's used directly.
 
-Other push options (booleans and the no-newline `patch.message`):
+Other push options (booleans and the single-line `patch.message`):
 
 ```bash
 git push rad -o patch.draft HEAD:refs/patches          # open as draft
 git push rad -o patch.base=<commit> HEAD:refs/patches  # set base commit
 git push rad -o no-sync HEAD:refs/patches              # don't announce after push
-# patch.message can set the message at open time, but each -o is ONE line
-# (no newlines) and they join top-to-bottom — formats each as its own paragraph;
-# prefer `rad patch edit -m` for clean prose.
 ```
 
-Supported push options: `patch.message=<text>` (repeatable, no newlines), `patch.draft`, `patch.base=<rev>`, `patch.branch[=<name>]`, `sync`, `no-sync`, `hints`.
+**Push options must never contain a newline.** Git's push-option protocol
+rejects any value with an embedded `\n`. A `patch.message` value is therefore
+always a single line; repeat `-o patch.message=...` to add lines and they join
+top-to-bottom, each its own paragraph. For any multiline title/body, do not build
+a `patch.message` option — push to open the patch, then set the prose with
+`rad patch edit -m "$(cat <<'EOF' ... EOF)"` (a normal CLI arg, newlines allowed).
+
+Supported push options: `patch.message=<text>` (repeatable, single line each), `patch.draft`, `patch.base=<rev>`, `patch.branch[=<name>]`, `sync`, `no-sync`, `hints`.
 
 ```bash
 # Update an existing patch: push more commits to the same branch

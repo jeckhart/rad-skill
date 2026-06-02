@@ -57,7 +57,7 @@ EOF
 )"
 ```
 
-Patches are the exception: a patch's title/description can't ride on a `git push` option (those reject newlines). Push to open the patch, then set the description with `rad patch edit` — its `-m` is an ordinary arg, so the heredoc works (first line = title, rest = body):
+Patches are the exception: a patch's title/description can't ride on a `git push` option — push options must never contain a newline (git's protocol rejects them). Push to open the patch, then set the description with `rad patch edit` — its `-m` is an ordinary arg, so the heredoc works (first line = title, rest = body):
 
 ```bash
 git push rad HEAD:refs/patches          # opens the patch
