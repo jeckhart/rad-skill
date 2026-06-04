@@ -2,7 +2,7 @@
 
 A [Claude Code](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview) plugin marketplace for working with [Radicle](https://radicle.xyz) — a peer-to-peer code collaboration protocol.
 
-> **Looking for pi?** See [rad-pi](https://github.com/deanh/rad-pi) for the pi package.
+> **Looking for pi?** See [rad-pi](https://radicle.network/nodes/hdh.radicle.garden/rad:3AzSM6rc7C18JjDxn4tj1r7PuP9QHc) for the pi package.
 
 ## Plugins
 
