@@ -24,7 +24,7 @@ echo ""
 
 if [ "$OPEN_ISSUES" -gt 0 ]; then
     echo "Use 'rad issue list' to see open issues."
-    echo "Use /rad-issue to create a new issue."
+    echo "Use 'rad issue open' to create a new issue."
 fi
 
 # Hint about radicle-extras if COB CLIs are installed

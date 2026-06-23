@@ -6,7 +6,8 @@
     "./skills/rad-orchestration/SKILL.md"
   ],
   "commands": [
-    "./commands/rad-dispatch.md"
+    "./commands/rad-dispatch.md",
+    "./commands/rad-issue.md"
   ],
   "agents": [
     "./agents/plan-manager.md",

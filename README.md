@@ -18,8 +18,6 @@ Three composable plugins — install what you need:
 
 Core Radicle knowledge and CLI routing. Covers `rad init`, `rad clone`, patches, issues, node management, sync, and remotes. Includes a session-start hook that detects Radicle repos.
 
-**Commands**: `/rad-issue`
-
 ### radicle-extras
 
 Plan COBs (`me.hdh.plan`) and Context COBs (`me.hdh.context`) with full task integration. Import Radicle issues as Claude Code tasks, sync completions back, and capture session observations for future agents.
@@ -32,7 +30,7 @@ Plan COBs (`me.hdh.plan`) and Context COBs (`me.hdh.context`) with full task int
 
 Multi-agent worktree dispatch. The plan-manager identifies ready tasks and the worker agent executes them in isolated git worktrees — one commit, one Context COB per task.
 
-**Commands**: `/rad-dispatch`  
+**Commands**: `/rad-dispatch`, `/rad-issue`  
 **Agents**: `plan-manager`, `worker`
 
 ## Requirements
