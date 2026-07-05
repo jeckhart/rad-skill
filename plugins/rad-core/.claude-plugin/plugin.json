@@ -3,6 +3,6 @@
   "version": "0.11.0",
   "description": "Radicle CLI support for Claude Code - patches, issues, node operations, and peer-to-peer collaboration",
   "skills": [
-    "./skills/radicle/SKILL.md"
+    "./skills/radicle"
   ]
 }
